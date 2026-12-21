@@ -119,7 +119,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-slate-800/80 py-5 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} PixelMart. All rights reserved.
+        © 2026 PixelMart. All rights reserved.
       </div>
     </footer>
   );
