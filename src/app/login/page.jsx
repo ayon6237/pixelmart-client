@@ -40,7 +40,7 @@ function LoginFormContent() {
 
     setSubmitting(true);
     try {
-      const { error } = await authClient.signIn.email({
+      const { data, error } = await authClient.signIn.email({
         email: email.trim(),
         password,
       });
@@ -51,8 +51,13 @@ function LoginFormContent() {
         return;
       }
 
-      // Sync Better Auth session -> issue Express JWT & fetch fresh role
-      const jwtRes = await api.post("/api/jwt");
+      // Clear any stale JWT before requesting a fresh one
+      localStorage.removeItem("pixelmart_jwt");
+
+      // Send Better Auth session token as fallback alongside cookie
+      const sessionToken = data?.token || data?.session?.token || "";
+      const jwtRes = await api.post("/api/jwt", { sessionToken });
+
       if (jwtRes.data?.token) {
         localStorage.setItem("pixelmart_jwt", jwtRes.data.token);
       }
@@ -71,14 +76,21 @@ function LoginFormContent() {
 
   const handleGoogleLogin = async () => {
     try {
+      const safeRedirect =
+        redirectParam && redirectParam.startsWith("/") ? redirectParam : "/";
       const callbackURL =
         typeof window !== "undefined"
-          ? `${window.location.origin}${redirectParam || "/"}`
+          ? `${window.location.origin}${safeRedirect}`
           : "/";
-      await authClient.signIn.social({
+
+      const res = await authClient.signIn.social({
         provider: "google",
         callbackURL,
       });
+
+      if (res?.error) {
+        toast.error(res.error.message || "Google sign-in failed.");
+      }
     } catch {
       toast.error("Google sign-in is unavailable right now.");
     }
