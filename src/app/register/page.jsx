@@ -80,7 +80,7 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const { error } = await authClient.signUp.email({
+      const { data, error } = await authClient.signUp.email({
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -93,27 +93,37 @@ export default function RegisterPage() {
         return;
       }
 
-      // Issue JWT immediately for authenticated Buyer session
+      // Clear any stale JWT before requesting a fresh one
+      localStorage.removeItem("pixelmart_jwt");
+
+      // Issue JWT immediately (send sessionToken fallback in case cross-site cookie is blocked)
+      let jwtIssued = false;
       try {
-        const jwtRes = await api.post("/api/jwt");
+        const sessionToken = data?.token || data?.session?.token || "";
+        const jwtRes = await api.post("/api/jwt", { sessionToken });
         if (jwtRes.data?.token) {
           localStorage.setItem("pixelmart_jwt", jwtRes.data.token);
+          jwtIssued = true;
+          await refreshUser();
         }
-        await refreshUser();
-      } catch {
-        // Fallback to manual login if cookie wasn't set immediately
+      } catch (jwtErr) {
+        if (!jwtIssued) {
+          console.error("Post-register JWT error:", jwtErr);
+        }
       }
 
       await Swal.fire({
         icon: "success",
         title: "Account Created!",
-        text: "Welcome to PixelMart. Your account is registered as a Buyer.",
+        text: jwtIssued
+          ? "Welcome to PixelMart. Your account is registered as a Buyer."
+          : "Your account is registered as a Buyer. Please log in to continue.",
         background: "#111827",
         color: "#e2e8f0",
         confirmButtonColor: "#0284c7",
       });
 
-      router.replace("/dashboard/buyer");
+      router.replace(jwtIssued ? "/dashboard/buyer" : "/login");
     } catch (err) {
       toast.error(err.response?.data?.message || "Something went wrong during registration.");
     } finally {
