@@ -69,7 +69,7 @@ export default function Footer() {
           <h3 className="text-sm font-semibold uppercase tracking-wider text-white">Connect</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             <li className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-sky-400" /> support@pixelmart.dev
+              <Mail className="h-4 w-4 text-sky-400" /> ayon6237@gmail.com
             </li>
             <li className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-sky-400" /> Khulna, Bangladesh
